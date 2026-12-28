@@ -396,8 +396,16 @@ impl<const SEGMENTS: usize, const PINS: usize> Journal<SEGMENTS, PINS> {
     }
 
     fn view(&self, slot: &Slot) -> Segment {
-        let active = slot.phase == Phase::Active;
-        let pinned = !active && self.low_pin().is_some_and(|offset| offset < slot.end());
+        self.view_with_pin_limit(slot, &mut None)
+    }
+
+    #[inline]
+    fn view_with_pin_limit(&self, slot: &Slot, pin_limit: &mut Option<u64>) -> Segment {
+        // A pin retains a segment only when its offset is strictly below
+        // the exclusive end. No pin and a pin at u64::MAX therefore give
+        // the same limit, even for a segment ending at u64::MAX.
+        let pinned = slot.phase != Phase::Active
+            && *pin_limit.get_or_insert_with(|| self.low_pin().unwrap_or(u64::MAX)) < slot.end();
         let id = SegmentId(slot.id);
         let (state, attempt) = match slot.phase {
             Phase::Active => (SegmentState::Active, None),
@@ -443,6 +451,7 @@ impl<const SEGMENTS: usize, const PINS: usize> Journal<SEGMENTS, PINS> {
             journal: self,
             index,
             filter,
+            pin_limit: None,
         }
     }
 }
@@ -478,23 +487,29 @@ enum Filter {
 }
 
 /// Resumable iterator over segment views, bounded by the segment capacity.
+///
+/// The first non-active segment examined scans the pins once. The journal
+/// is borrowed immutably, so that limit holds for the rest of this iterator.
 #[derive(Debug, Clone)]
 pub struct Segments<'a, const SEGMENTS: usize, const PINS: usize> {
     journal: &'a Journal<SEGMENTS, PINS>,
     index: usize,
     filter: Filter,
+    pin_limit: Option<u64>,
 }
 
 impl<const SEGMENTS: usize, const PINS: usize> Iterator for Segments<'_, SEGMENTS, PINS> {
     type Item = Segment;
 
+    #[inline]
     fn next(&mut self) -> Option<Segment> {
         while self.index < self.journal.len {
-            let slot = self.journal.slots.get(self.index).copied().flatten();
+            let slot = self.journal.slots.get(self.index).and_then(Option::as_ref);
             self.index += 1;
-            let Some(view) = slot.map(|slot| self.journal.view(&slot)) else {
+            let Some(slot) = slot else {
                 continue;
             };
+            let view = self.journal.view_with_pin_limit(slot, &mut self.pin_limit);
             let wanted = match self.filter {
                 Filter::All => true,
                 Filter::Candidates => {

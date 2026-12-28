@@ -61,6 +61,9 @@ record and byte counts, ids, revisions and generations are `u64`.
   records are still live. Refuses `Unknown`, `Active`, `Exceeds`.
   `compaction_candidates(after)` iterates sealed segments whose dead share
   meets `min_dead_per_mille`, oldest first; resume by passing the last id.
+- `segments`, `compaction_candidates` and `reclaimable` scan the pin slots
+  at most once per iterator. A full pass takes `O(len + PINS)` time and
+  constant extra space. Resuming starts a new iterator with the current pins.
 - `pin_reader(offset)` and `pin_checkpoint(assignment, offset)`
   `-> Result<Pin, Refusal>` retain every offset at or after the pin. Refuse
   `PinsFull`, `Exhausted`, and for a checkpoint `Unassigned`.

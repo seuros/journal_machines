@@ -4,7 +4,7 @@ default-members = ["ext/journal_machines_native/core"]
 resolver = "3"
 [workspace.package]
 edition = "2024"
-rust-version = "1.99"
+rust-version = "1.100.1"
 license = "MIT"
 [workspace.dependencies]
 journal-machines = { path = "ext/journal_machines_native/core" }

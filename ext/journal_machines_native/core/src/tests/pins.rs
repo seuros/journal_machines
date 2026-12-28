@@ -6,6 +6,47 @@ use super::{Small, at, ids, journal_with, policy};
 use crate::*;
 
 #[test]
+fn scans_share_one_pin_limit_but_resume_with_the_current_pins() {
+    let (mut journal, sealed) = journal_with(3);
+    let reader = journal.pin_reader(20).expect("reader");
+    let checkpoint = journal.pin_checkpoint(1, 10).expect("checkpoint");
+    for &id in &sealed[..2] {
+        let replacement = journal.propose(id).expect("propose");
+        assert_eq!(
+            journal.confirm_durable(replacement, Durable::Superseded),
+            Ok(Confirmed::Recorded)
+        );
+    }
+    assert_eq!(journal.observe_live(sealed[2], 0), Ok(()));
+
+    let mut scan = journal.segments(None);
+    assert_eq!(scan.pin_limit, None);
+    assert_eq!(scan.next(), journal.segment(sealed[0]));
+    assert_eq!(scan.pin_limit, Some(10));
+    let mut tail = scan.clone();
+    assert_eq!(tail.next().map(|s| s.state()), Some(SegmentState::Durable));
+    assert_eq!(tail.next(), journal.compaction_candidates(None).next());
+    assert_eq!(tail.next(), journal.active());
+    assert_eq!(ids(scan), [2, 3, 4]);
+    assert_eq!(ids(journal.reclaimable(None)), [1]);
+
+    assert_eq!(journal.release(checkpoint), Ok(()));
+    assert_eq!(ids(journal.reclaimable(Some(sealed[0]))), [2]);
+    let candidate = journal.compaction_candidates(Some(sealed[1])).next();
+    assert_eq!(candidate.map(|s| s.retention()), Some(Retention::Pinned));
+    assert_eq!(journal.release(reader), Ok(()));
+    let mut unpinned = journal.compaction_candidates(Some(sealed[1]));
+    assert_eq!(
+        unpinned.next().map(|s| s.retention()),
+        Some(Retention::Unpinned)
+    );
+    assert_eq!(unpinned.pin_limit, Some(u64::MAX));
+    let mut active = journal.segments(Some(sealed[2]));
+    assert_eq!(active.next(), journal.active());
+    assert_eq!(active.pin_limit, None);
+}
+
+#[test]
 fn reclaim_waits_for_every_pin_of_either_kind() {
     let (mut journal, sealed) = journal_with(2);
     let reader = journal.pin_reader(3).expect("reader");
@@ -131,6 +172,10 @@ fn u64_limits_refuse_instead_of_wrapping() {
         journal.segment(rolled.sealed).map(|s| s.retention),
         Some(Retention::Unpinned)
     );
+    let expected = journal.segment(rolled.sealed);
+    assert_eq!(journal.segments(None).next(), expected);
+    assert_eq!(journal.release(top), Ok(()));
+    assert_eq!(journal.segments(None).next(), expected);
 
     let huge = Small::new(policy(0, 0, 0, 1000), 0, at(0));
     assert!(huge.policy().compactable(u64::MAX, 0));
