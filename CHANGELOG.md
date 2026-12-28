@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.3](https://github.com/seuros/journal_machines/compare/journal_machines/v0.7.2...journal_machines/v0.7.3) (2026-12-28)
+
+
+### Bug Fixes
+
+* scan reader pins once per iterator ([8c77e8e](https://github.com/seuros/journal_machines/commit/8c77e8ec01b48ba50caec8c0feb555c91bee8b53))
+
 ## [0.7.2](https://github.com/seuros/journal_machines/compare/journal_machines/v0.7.1...journal_machines/v0.7.2) (2026-11-16)
 
 
