@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.4](https://github.com/seuros/journal_machines/compare/journal_machines/v0.7.3...journal_machines/v0.7.4) (2026-12-31)
+
+
+### Bug Fixes
+
+* **deps:** raise the offset-machines floor to 0.6.1 ([d170c81](https://github.com/seuros/journal_machines/commit/d170c8108c89776e57fb257bf5260e7aa1795841))
+* **deps:** require magnus 0.10 and matryona-machines 0.8 ([ce70f4d](https://github.com/seuros/journal_machines/commit/ce70f4d2e88bbef038311a0e743e632ca0cc725f))
+
 ## [0.7.3](https://github.com/seuros/journal_machines/compare/journal_machines/v0.7.2...journal_machines/v0.7.3) (2026-12-28)
 
 
