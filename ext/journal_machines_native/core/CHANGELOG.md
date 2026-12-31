@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.2](https://github.com/seuros/journal_machines/compare/journal-machines-v0.9.1...journal-machines-v0.9.2) (2026-12-31)
+
+
+### Bug Fixes
+
+* **deps:** require magnus 0.10 and matryona-machines 0.8 ([ce70f4d](https://github.com/seuros/journal_machines/commit/ce70f4d2e88bbef038311a0e743e632ca0cc725f))
+
 ## [0.9.1](https://github.com/seuros/journal_machines/compare/journal-machines-v0.9.0...journal-machines-v0.9.1) (2026-12-28)
 
 

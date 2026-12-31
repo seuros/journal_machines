@@ -1,5 +1,5 @@
 {
-  ".": "0.7.3",
-  "ext/journal_machines_native/core": "0.9.1",
-  "ext/journal_machines_native/ffi": "0.1.10"
+  ".": "0.7.4",
+  "ext/journal_machines_native/core": "0.9.2",
+  "ext/journal_machines_native/ffi": "0.1.11"
 }
